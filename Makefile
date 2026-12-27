@@ -9,7 +9,7 @@ PIOS_URL    ?= https://downloads.raspberrypi.com/raspios_lite_arm64_latest
 # Build container. Pin by digest for a fully reproducible build, e.g. BUILD_IMAGE=debian@sha256:...
 BUILD_IMAGE ?= debian:trixie
 
-.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint fronts backs
+.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint check fronts backs
 
 help:   ## List targets
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -31,6 +31,9 @@ upgrade: ## Upgrade all packages now (unattended-upgrades does this nightly anyw
 	cd $(ANSIBLE_DIR) && ansible-playbook site.yml --tags upgrade --diff
 
 # ---------- Print from a CUPS client, no local queue ----------
+check:  ## Check the live AirPrint queue without printing
+	ipptool -T 10 -t "ipp://$(HOST)/printers/$(QUEUE)" tests/airprint.test
+
 # Require separate invocations so that no backs are sent before the paper is reloaded.
 fronts: ## Print odd pages for manual duplex (PDF=file.pdf)
 backs:  ## Print even pages after reloading (PDF=file.pdf, BACK_ORDER=reverse, BINDING=long)

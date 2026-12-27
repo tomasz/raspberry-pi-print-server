@@ -1,0 +1,35 @@
+# Read-only checks, usable on both macOS and the test container.
+{
+  NAME "P1102w AirPrint capabilities"
+  OPERATION Get-Printer-Attributes
+  GROUP operation-attributes-tag
+  ATTR charset attributes-charset utf-8
+  ATTR language attributes-natural-language en
+  ATTR uri printer-uri $uri
+  ATTR keyword requested-attributes all,media-col-default
+  STATUS successful-ok
+  EXPECT printer-is-accepting-jobs WITH-VALUE true
+  EXPECT printer-make-and-model WITH-VALUE /P1102w.*foo2zjs-z2/
+  EXPECT document-format-supported WITH-VALUE application/pdf
+  EXPECT document-format-supported WITH-VALUE image/urf
+  EXPECT urf-supported WITH-VALUE RS600
+  EXPECT printer-resolution-default WITH-VALUE 600dpi
+  EXPECT media-supported WITH-VALUE iso_a4_210x297mm
+  EXPECT media-supported WITH-VALUE iso_a5_148x210mm
+  EXPECT media-supported WITH-VALUE iso_a6_105x148mm
+  EXPECT media-supported WITH-VALUE na_legal_8.5x14in
+  EXPECT media-supported WITH-VALUE na_foolscap_8.5x13in
+  EXPECT media-supported WITH-VALUE jis_b5_182x257mm
+  EXPECT media-supported WITH-VALUE jpn_hagaki_100x148mm
+  EXPECT media-supported WITH-VALUE jpn_oufuku_148x200mm
+  EXPECT media-col-default
+  EXPECT print-scaling-supported WITH-VALUE fit
+  EXPECT sides-default WITH-VALUE one-sided
+  EXPECT sides-supported COUNT 1 WITH-VALUE one-sided
+  DISPLAY printer-make-and-model
+  DISPLAY media-default
+  DISPLAY media-col-default
+  DISPLAY print-scaling-default
+  DISPLAY sides-supported
+  DISPLAY urf-supported
+}

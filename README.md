@@ -118,6 +118,10 @@ The P1102w has **manual duplex only**. AirPrint correctly offers one-sided outpu
 3. Run `make backs PDF="/path/to/document.pdf"`. The default prints 4, 2. If the front for page 1 feeds first, use `BACK_ORDER=normal` for 2, 4. Add `BINDING=short` to rotate the backs 180° for short-edge binding. `BINDING=long` keeps the original orientation.
 4. Check the first sheet before a large run. A manual flip and the order in which the printer picks up the stack determine the final pairing.
 
+### Verify without using paper
+
+- `make check` sends a read-only IPP request to the configured host. It checks PDF and Apple Raster support, 600 dpi, one-sided output, standard media and fit support. Use `make check HOST=192.168.1.60` with the actual address if local DNS is unavailable. The same `HOST` and `QUEUE` overrides work for both manual passes.
+
 ## 4. When something is wrong
 
 Work down the list. Run `make help` for all targets. Administrative commands require SSH access.
