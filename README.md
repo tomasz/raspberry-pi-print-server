@@ -134,6 +134,8 @@ The P1102w has **manual duplex only**. AirPrint correctly offers one-sided outpu
 
 ### Verify without using paper
 
+Every push runs `make test` on a native ARM64 GitHub Actions runner alongside the separate lint workflow. The [AirPrint integration runs](https://github.com/tomasz/raspberry-pi-print-server/actions/workflows/integration.yml) show the decoded measurements for each print job.
+
 - `make check` sends a read-only IPP request to the configured host. It checks PDF and Apple Raster support, 600 dpi, one-sided output, standard media and fit support. Use `make check HOST=192.168.1.60` with the actual address if local DNS is unavailable. The same `HOST` and `QUEUE` overrides work for both manual passes.
 - `make test` runs a disposable Debian Trixie ARM64 container using Docker, with internet access for package downloads. It starts real CUPS and Avahi, applies the queue tasks and substitutes a capture backend for USB. It uses no printer, host mount, published port or privileged mode. Run it on ARM64 or with Docker ARM64 emulation enabled.
 - The suite decodes the captured ZjStream with `zjsdecode` and measures test marks against the direct USB pipeline. It checks discovery, IPP, PDF, Apple Raster, sizes, media, scaling, margins, copies, toner controls, both manual passes, invalid configuration, recovery and repeat application. It cannot verify physical paper feed, toner, USB transport, the Pi firewall or discovery on your home LAN.
