@@ -9,7 +9,7 @@ PIOS_URL    ?= https://downloads.raspberrypi.com/raspios_lite_arm64_latest
 # Build container. Pin by digest for a fully reproducible build, e.g. BUILD_IMAGE=debian@sha256:...
 BUILD_IMAGE ?= debian:trixie
 
-.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint check fronts backs
+.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint check test fronts backs
 
 help:   ## List targets
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -74,6 +74,9 @@ image:  ## Build a ready-to-flash SD card image: build/printsrv.img (needs Docke
 	  -v "$(CURDIR)":/src:ro -v "$(CURDIR)/build":/build -e PIOS_URL=$(PIOS_URL) \
 	  $(BUILD_IMAGE) bash /src/image/build.sh
 
+test:   ## Exercise AirPrint and decode captured USB jobs in a disposable ARM64 container
+	tests/run
+
 lint:   ## ansible-lint (includes a syntax check) and shellcheck, same as CI
 	cd $(ANSIBLE_DIR) && ansible-lint site.yml
-	shellcheck image/build.sh
+	shellcheck image/build.sh tests/run tests/usb

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Test container only. Return the observed URI spelling and capture the final bytes.
+set -eu
+if [ "$#" -eq 0 ]; then
+    echo 'direct usb://HP/LaserJet%20Professional%20P1102?serial=OTHER "HP LaserJet Pro P1102" "P1102"'
+    echo 'direct usb://Hewlett-Packard/HP%20LaserJet%20Professional%20P%201102w?serial=TEST "HP LaserJet Professional P 1102w" "P1102w"'
+    exit
+fi
+case "$DEVICE_URI" in
+    *1102w?serial=TEST) ;;
+    *) echo "Unexpected device $DEVICE_URI" >&2; exit 1 ;;
+esac
+cat "${6:--}" > "/capture/$1.tmp"
+mv "/capture/$1.tmp" "/capture/$1.zjs"
