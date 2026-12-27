@@ -72,7 +72,7 @@
 
     - name: Install packages
       ansible.builtin.apt:
-        name: "{{ ['cups', 'cups-filters', 'avahi-daemon', 'ufw', 'unattended-upgrades', 'uhubctl'] + driver_packages }}"
+        name: "{{ ['cups', 'cups-filters', 'python3-cups', 'avahi-daemon', 'ufw', 'unattended-upgrades', 'uhubctl'] + driver_packages }}"
         state: present
       tags: [packages]
 
@@ -244,111 +244,15 @@
       ansible.builtin.meta: flush_handlers
 
     # ---------- Printer queue ----------
-    - name: Discover USB printers
-      ansible.builtin.command: lpinfo --include-schemes usb -v
-      register: lpinfo_devices
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    - name: Discover drivers
-      ansible.builtin.command: lpinfo -m
-      register: lpinfo_models
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    - name: Resolve device URI and driver
-      vars:
-        uri_candidates: >-
-          {{ lpinfo_devices.stdout_lines | default([])
-             | select('search', '(?i)usb://.*' ~ printer_model_match)
-             | map('regex_replace', '^\S+\s+', '') | list }}
-        ppd_candidates: >-
-          {{ lpinfo_models.stdout_lines | default([])
-             | select('search', '(?i)' ~ printer_model_match)
-             | map('regex_replace', '\s.*$', '') | list }}
-        ppd_preferred: "{{ ppd_candidates | select('search', '(?i)foo2') | list }}"
-      ansible.builtin.set_fact:
-        printer_uri: "{{ uri_candidates | first | default('') }}"
-        printer_ppd_resolved: "{{ printer_ppd if printer_ppd | length > 0 else ((ppd_preferred + ppd_candidates) | first | default('')) }}"
-
-    - name: Show what will be used
-      ansible.builtin.debug:
-        msg:
-          - "Device: {{ printer_uri | default('NOT FOUND', true) }}"
-          - "Driver: {{ printer_ppd_resolved | default('NOT FOUND', true) }}"
-
-    - name: Require printer and driver
-      ansible.builtin.assert:
-        that:
-          - printer_uri | length > 0
-          - printer_ppd_resolved | length > 0
-        fail_msg: >-
-          Printer or driver not found. Check the printer is on and plugged into the Pi,
-          then run `lpinfo -v` and `lpinfo -m | grep -i {{ printer_model_match }}` on the Pi.
-          You can pin a driver with printer_ppd in group_vars/all.yml.
-      when: not ansible_check_mode
-
-    # cupsd persists each queue in printers.conf, one attribute per line (written up to 30 s after a change).
-    # Empty when the queue does not exist.
-    - name: Read current queue
-      ansible.builtin.command: awk '/^<Printer {{ printer_name }}>$/,/^<\/Printer>$/' /etc/cups/printers.conf
-      register: queue_state
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    - name: Create or update the queue
-      vars:
-        # `lpinfo -m` prints "<ppd-name> <model description>"; cupsd stores the description as MakeModel.
-        ppd_model: >-
-          {{ lpinfo_models.stdout_lines | default([])
-             | select('match', (printer_ppd_resolved | regex_escape) ~ '\s')
-             | map('regex_replace', '^\S+\s+', '') | first | default('') }}
-        declared:
-          - "DeviceURI {{ printer_uri }}"
-          - "Info {{ printer_description }}"
-          - "Location {{ printer_location }}"
-          - "MakeModel {{ ppd_model }}"
-          - "Shared Yes"
-          - "ErrorPolicy retry-job"  # without it one failed backend run stops the queue for good
-      ansible.builtin.command: >-
-        lpadmin -p {{ printer_name }} -E
-        -v "{{ printer_uri }}"
-        -m "{{ printer_ppd_resolved }}"
-        -D "{{ printer_description }}"
-        -L "{{ printer_location }}"
-        -o printer-is-shared=true
-        -o printer-error-policy=retry-job
-      changed_when: true  # only runs when the queue is missing or any declared attribute differs
-      when: declared | difference(queue_state.stdout_lines) | length > 0
-
-    - name: Read current queue defaults
-      ansible.builtin.command: lpoptions -p {{ printer_name }} -l
-      register: lpoptions_current
-      changed_when: false
-      failed_when: false
-      check_mode: false
-
-    # lpoptions marks the current default with "*", e.g. "Density/Print Density: Density1 ... *Density3 ..."
-    - name: Set queue defaults
-      ansible.builtin.command: lpadmin -p {{ printer_name }} -o {{ item.key }}={{ item.value }}
-      loop: "{{ printer_options | dict2items }}"
-      loop_control:
-        label: "{{ item.key }}={{ item.value }}"
-      changed_when: true  # only runs for options whose default differs
-      when: >-
-        lpoptions_current.stdout_lines
-        | select('match', item.key ~ '/')
-        | select('search', '\*' ~ (item.value | regex_escape) ~ '(\s|$)')
-        | list | length == 0
-
-    - name: Make it the default queue
-      ansible.builtin.command: lpadmin -d {{ printer_name }}
-      changed_when: false  # idempotent; re-asserted every run
-
-    - name: Ensure queue is enabled and accepting jobs
-      ansible.builtin.command: "{{ item }} {{ printer_name }}"
-      loop: [cupsenable, cupsaccept]
-      changed_when: false  # idempotent; re-asserted every run
+    - name: Configure the P1102w queue and verify the live CUPS settings
+      p1102w_queue:
+        name: "{{ printer_name }}"
+        description: "{{ printer_description }}"
+        location: "{{ printer_location }}"
+        model: "{{ printer_model_match }}"
+        serial: "{{ printer_serial }}"
+        ppd: "{{ printer_ppd }}"
+        margins_mm: "{{ printer_margins_mm }}"
+        scaling: "{{ printer_scaling }}"
+        options: "{{ printer_options }}"
+      tags: [queue]

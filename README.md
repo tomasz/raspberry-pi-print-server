@@ -68,26 +68,50 @@ make apply    # configure everything
 
 Edit `ansible/group_vars/all.yml` (LAN range, printer name, driver, print defaults) and `make apply` again for any change. `make apply` does not upgrade packages; unattended-upgrades does that nightly. `make upgrade` upgrades everything right now.
 
-### Print defaults
+### P1102w settings
 
-Set in `printer_options`: A4, print density 5 (darkest), quality `normal` (1200×600 dpi, the driver's maximum). All choices: `ssh printsrv.local lpoptions -p LaserJet -l`.
+Edit [ansible/group_vars/all.yml](ansible/group_vars/all.yml), run `make plan`, then `make apply`. The playbook installs `python3-cups` on the Pi. Use the full apply on an existing Pi before running the queue tag by itself.
 
-Not available with this driver:
+The queue matches both `P1102w` and the USB spelling `P%201102w`. If two printers match, set `printer_serial` to the serial in `lpinfo -v`. The driver must be the P1102w Foomatic `foo2zjs-z2` model with `-z2 -P -L0`. The playbook checks the installed driver's choices, prepares a private copy of its PPD and reads back the live queue after changes.
 
-- **Jam recovery:** the driver turns it off in every job; reprinting jammed pages needs HP's Windows driver.
-- **Auto-Off:** stored in the printer, not the queue. Set it once from a Windows PC with HP's driver (Printer properties → Device Settings).
-- **Double-sided:** the printer has no duplexer. On a Mac: Print → Paper Handling → **Odd Only**, flip the stack, then **Even Only**. Test with a 4-page document first; if the backs come out in the wrong order, also set Page Order → **Reverse** for the second pass.
+| Setting | Default | What it controls |
+| --- | --- | --- |
+| `printer_options.PageSize` | `A4` | Default sheet. Examples include A5, A6, Letter, Legal and EnvDL. Load matching stock. |
+| `printer_options.MediaType` | `Standard` | Paper handling. Use `Labels` for compatible adhesive media or `Envelope` for envelopes. |
+| `printer_options.InputSlot` | `Auto` | Driver feed selection. The printer has a main tray and a priority slot. |
+| `printer_options.Density` | `Density5` | Darkness from `Density1` to `Density5`. The earlier direct USB jobs used `Density3`. |
+| `printer_options.Quality` | `normal` | `draft` enables toner saving. AirPrint receives a 600 dpi capability. The encoder uses 1200 × 600 monochrome dots with two horizontal samples per pixel. |
+| `printer_margins_mm` | 4.1 on each edge | Set `left`, `bottom`, `right` and `top` independently in millimetres. This changes the advertised printable area. |
+| `printer_scaling` | `auto` | CUPS scaling policy. Choose `none` for actual size, `fit` to fit the complete page, `auto-fit` for conditional scaling or `fill` to fill the area with possible cropping. |
+
+**Margins and labels.** The A4 encoder removes 192 horizontal and 96 vertical dots per edge, about 4.06 mm. The minimum configured margin is 4.1 mm. For an existing PDF that must stay inside larger margins, select `fit`. Matching-size PDFs can retain their original positions under `auto` or `none`. For barcodes that must remain at 100%, place all ink inside the printable area in the source PDF and choose `none`. The generic `page-left` and `page-top` options alone had no effect on a fixed-layout PDF in the test. A client can override queue defaults or lay out a page before transmission.
+
+Use `ssh printsrv.local lpoptions -p LaserJet -l` to see driver choices. iOS and macOS expose a subset. AirPrint clients can cache capabilities, so rediscover the printer after changing defaults. The [HP specifications](https://support.hp.com/ca-en/product/product-specs/hp/5149432) give the priority slot range of 76 × 127 to 216 × 356 mm. Use the priority slot for small media. The upstream driver selects thick stock for custom dimensions. Prefer a named paper size where possible. The queue corrects duplicate size definitions in the packaged driver so CUPS can distinguish Legal from 13-inch fanfold, JIS B5 from ISO B5, and single from double postcards.
+
+Jam recovery is disabled by the driver. Auto-Off is a device setting outside CUPS.
 
 ## 3. Use it
 
-- **iPhone/iPad:** Share → Print → `LaserJet`.
-- **Mac:** System Settings → Printers & Scanners → Add → `LaserJet` → Use: **AirPrint**.
-- **Windows:** Add printer → by address `http://printsrv.local:631/printers/LaserJet`, driver **Microsoft IPP Class Driver**.
-- **Status page (read-only):** `http://printsrv.local:631`.
+- **iPhone/iPad** — Share → Print → select the HP LaserJet advertised by `printsrv`.
+- **Mac** — System Settings → Printers & Scanners → Add → select the HP LaserJet → Use AirPrint. The direct commands below also work without adding a Mac queue.
+- **Windows** — Add printer by address `http://printsrv.local:631/printers/LaserJet` with the Microsoft IPP Class Driver.
+- **Queue status** — [CUPS on printsrv](http://printsrv.local:631).
+
+### Per-job overrides
+
+For the stock hostname and queue, run one of these commands. Each sends a real job.
+
+```bash
+lp -h printsrv.local -d LaserJet -o media=A4 -o print-scaling=none label.pdf
+lp -h printsrv.local -d LaserJet -o media=A5 -o print-scaling=fit document.pdf
+lp -h printsrv.local -d LaserJet -n 2 -o Density=Density3 -o Quality=draft document.pdf
+```
+
+See the [CUPS printing options](https://openprinting.github.io/cups/doc/options.html) for page ranges, orientation, scaling and copy controls.
 
 ## 4. When something is wrong
 
-Work down the list. Everything up to `make reboot` works from anywhere on the LAN; `make help` lists all targets.
+Work down the list. Run `make help` for all targets. Administrative commands require SSH access.
 
 | Command         | What it does                                                                 |
 |-----------------|------------------------------------------------------------------------------|

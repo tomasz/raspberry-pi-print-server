@@ -10,16 +10,29 @@ lan_cidr: 192.168.1.0/24
 printer_name: LaserJet                      # shown on iPhones/Macs; no spaces
 printer_description: HP LaserJet Pro P1102w
 printer_location: Home
-printer_model_match: P1102                  # used to find the USB device and the driver
-printer_ppd: ""                             # leave empty to auto-pick; override with a value from `lpinfo -m`
+printer_model_match: P1102w                 # matches both P1102w and the USB spelling P%201102w
+printer_serial: ""                          # optional, required if two identical devices are connected
+printer_ppd: ""                             # auto-select the P1102w foo2zjs-z2 PPD, or pin its lpinfo -m ID
 
-# Queue defaults (driver options). List all choices on the Pi: lpoptions -p LaserJet -l
+# The engine clips about 4.06 mm per edge. Values below 4.1 are rejected.
+# These describe the printable area to IPP clients. Use fit to inset existing PDFs.
+printer_margins_mm:
+  left: 4.1
+  bottom: 4.1
+  right: 4.1
+  top: 4.1
+printer_scaling: auto                       # auto, auto-fit, fit, fill or none (actual size)
+
+# PPD choices, validated against the installed driver before changing the queue.
+# Discover the available choices on the Pi with lpoptions -p LaserJet -l.
 printer_options:
-  PageSize: A4
-  Density: Density5                         # Density1 (lightest) … Density5 (darkest); Windows "Print Density"
-  Quality: normal                           # normal = 1200x600 dpi, the driver's maximum; draft = toner saver
+  PageSize: A4                              # e.g. A4, A5, A6, Letter, Legal or EnvDL
+  MediaType: Standard                       # e.g. Standard, Labels, Envelope or Recycled
+  InputSlot: Auto
+  Density: Density5                         # Density1 (lightest) … Density5 (darkest)
+  Quality: normal                           # normal or draft (toner saver)
 
-# Open-source host-based driver (foo2xqx). Add "hplip" only if foo2zjs output is wrong.
+# The P1102w uses ZjStream. It has no automatic duplex unit.
 driver_packages:
   - printer-driver-foo2zjs
 
