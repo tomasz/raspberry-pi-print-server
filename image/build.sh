@@ -105,7 +105,7 @@ in_root apt-get update -qq
 in_root apt-get install -y -qq --no-install-recommends ansible-core python3-apt >/dev/null
 rm -rf "$ROOT/opt/printsrv"
 mkdir -p "$ROOT/opt/printsrv"
-cp -r "$SRC/ansible" "$ROOT/opt/printsrv/ansible"
+cp -R "$SRC/ansible" "$ROOT/opt/printsrv/ansible"
 rm -rf "$ROOT/opt/printsrv/ansible/.ansible"
 in_root ansible-galaxy collection install -r /opt/printsrv/ansible/requirements.yml -p /usr/share/ansible/collections
 in_root sh -c 'cd /opt/printsrv/ansible && ansible-playbook site.yml -i printsrv, -c local -e ansible_become=false --tags packages,bootconfig -e image_build=true'
