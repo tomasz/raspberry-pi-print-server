@@ -107,7 +107,7 @@ rm -rf "$ROOT/opt/printsrv"
 mkdir -p "$ROOT/opt/printsrv"
 cp -R "$SRC/ansible" "$ROOT/opt/printsrv/ansible"
 rm -rf "$ROOT/opt/printsrv/ansible/.ansible"
-in_root ansible-galaxy collection install -r /opt/printsrv/ansible/requirements.yml -p /usr/share/ansible/collections
+in_root sh -c 'cd /opt/printsrv/ansible && sha256sum -c vendor/SHA256SUMS && ansible-galaxy collection install --offline -r requirements.yml'
 in_root sh -c 'cd /opt/printsrv/ansible && ansible-playbook site.yml -i printsrv, -c local -e ansible_become=false --tags packages,bootconfig -e image_build=true'
 
 # ---------- First-boot converge ----------
@@ -119,7 +119,8 @@ in_root systemctl enable printsrv-firstboot.service
 # ---------- Clean up ----------
 log "Cleaning up"
 in_root apt-get clean
-rm -rf "$ROOT/usr/sbin/policy-rc.d" "$ROOT/root/.ansible" "$ROOT/opt/printsrv/ansible/.ansible"
+# Keep the playbook's .ansible/collections for first boot and local runs.
+rm -rf "$ROOT/usr/sbin/policy-rc.d" "$ROOT/root/.ansible"
 rm -f "$ROOT/etc/resolv.conf"
 mv "$ROOT/etc/resolv.conf.orig" "$ROOT/etc/resolv.conf" 2>/dev/null || true
 cleanup

@@ -15,8 +15,9 @@ help:   ## List targets
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
 
 # ---------- Configure ----------
-deps:   ## Install Ansible collections (once)
-	cd $(ANSIBLE_DIR) && ansible-galaxy collection install -r requirements.yml
+deps:   ## Verify and install the vendored Ansible collections offline
+	cd $(ANSIBLE_DIR) && $(if $(shell command -v sha256sum),sha256sum,shasum -a 256) -c vendor/SHA256SUMS
+	cd $(ANSIBLE_DIR) && ansible-galaxy collection install --offline -r requirements.yml
 
 ping:   ## Check SSH connectivity to the Pi
 	cd $(ANSIBLE_DIR) && ansible printsrv -m ping
@@ -82,5 +83,5 @@ test:   ## Exercise AirPrint and decode captured USB jobs in a disposable ARM64 
 	tests/run
 
 lint:   ## ansible-lint (includes a syntax check) and shellcheck, same as CI
-	cd $(ANSIBLE_DIR) && ansible-lint site.yml
+	cd $(ANSIBLE_DIR) && ansible-lint --offline site.yml
 	shellcheck image/build.sh tests/run tests/usb

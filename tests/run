@@ -9,9 +9,10 @@ COPYFILE_DISABLE=1 tar --format=ustar --exclude=.ansible --exclude=__pycache__ -
     tar -xf -
     export DEBIAN_FRONTEND=noninteractive
     apt-get update -qq
-    apt-get install -y --no-install-recommends ansible avahi-daemon avahi-utils cups cups-filters \
+    apt-get install -y --no-install-recommends ansible-core avahi-daemon avahi-utils cups cups-filters \
       cups-ipp-utils dbus make poppler-utils printer-driver-foo2zjs python3-cups python3-reportlab >/tmp/install.log ||
       { tail -30 /tmp/install.log; exit 1; }
+    make deps
     install -m 755 tests/usb /usr/lib/cups/backend/usb
     install -d -o lp /capture
     mkdir -p /run/cups /run/dbus

@@ -60,13 +60,19 @@ First boot configures everything by itself (a few minutes). If the printer is of
 ## 2. Change settings later
 
 ```bash
-make deps     # once
+make deps     # first checkout and after a vendored collection update
 make ping     # SSH reachable?
 make plan     # dry run, shows diffs
 make apply    # configure everything
 ```
 
 Edit `ansible/group_vars/all.yml` (LAN range, printer name, driver, print defaults) and `make apply` again for any change. `make apply` does not upgrade packages; unattended-upgrades does that nightly. `make upgrade` upgrades everything right now.
+
+### Ansible collections
+
+`make deps` verifies the checksums in [ansible/vendor](ansible/vendor/) and uses `ansible-galaxy collection install --offline` to install both bundled collections into `ansible/.ansible/collections/`. Run it once after switching to this version, even if you have the collections installed globally. Use Ansible Core 2.19 or newer.
+
+The Mac, CI, ARM64 tests and Pi image build all use the same archives. First boot uses the copies installed in the image. No collection downloads are required. Building an image still requires internet access for Raspberry Pi OS and Debian packages.
 
 ### P1102w settings
 
