@@ -109,6 +109,15 @@ lp -h printsrv.local -d LaserJet -n 2 -o Density=Density3 -o Quality=draft docum
 
 See the [CUPS printing options](https://openprinting.github.io/cups/doc/options.html) for page ranges, orientation, scaling and copy controls.
 
+### Manual double-sided printing
+
+The P1102w has **manual duplex only**. AirPrint correctly offers one-sided output. The two targets below send separate simplex jobs and never send the second pass automatically. Use a portrait PDF with numbered pages and ordinary paper to check your refeed orientation first.
+
+1. Run `make fronts PDF="/path/to/document.pdf"`. For four pages this prints 1, 3.
+2. Wait until printing finishes. For an odd page count, set aside the last unpaired sheet. Reload the remaining sheets with the blank side facing the print side of the feed. The front for page 3 should feed first for the default reverse order. Keep other jobs out of the tray during this step.
+3. Run `make backs PDF="/path/to/document.pdf"`. The default prints 4, 2. If the front for page 1 feeds first, use `BACK_ORDER=normal` for 2, 4. Add `BINDING=short` to rotate the backs 180° for short-edge binding. `BINDING=long` keeps the original orientation.
+4. Check the first sheet before a large run. A manual flip and the order in which the printer picks up the stack determine the final pairing.
+
 ## 4. When something is wrong
 
 Work down the list. Run `make help` for all targets. Administrative commands require SSH access.

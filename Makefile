@@ -1,12 +1,15 @@
 ANSIBLE_DIR := ansible
 HOST        ?= $(shell awk '$$1 == "ansible_host:" {print $$2}' $(ANSIBLE_DIR)/inventory.yml)
+QUEUE       ?= $(shell awk '$$1 == "printer_name:" {print $$2}' $(ANSIBLE_DIR)/group_vars/all.yml)
+BACK_ORDER  ?= reverse
+BINDING     ?= long
 # Base image. Release URLs are immutable, so a dated URL pins the build; `_latest` floats.
 # Pattern: https://downloads.raspberrypi.com/raspios_lite_arm64/images/raspios_lite_arm64-<DATE>/<DATE>-raspios-trixie-arm64-lite.img.xz
 PIOS_URL    ?= https://downloads.raspberrypi.com/raspios_lite_arm64_latest
 # Build container. Pin by digest for a fully reproducible build, e.g. BUILD_IMAGE=debian@sha256:...
 BUILD_IMAGE ?= debian:trixie
 
-.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint
+.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint fronts backs
 
 help:   ## List targets
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -26,6 +29,18 @@ apply:  ## Converge the Pi to the declared state
 
 upgrade: ## Upgrade all packages now (unattended-upgrades does this nightly anyway)
 	cd $(ANSIBLE_DIR) && ansible-playbook site.yml --tags upgrade --diff
+
+# ---------- Print from a CUPS client, no local queue ----------
+# Require separate invocations so that no backs are sent before the paper is reloaded.
+fronts: ## Print odd pages for manual duplex (PDF=file.pdf)
+backs:  ## Print even pages after reloading (PDF=file.pdf, BACK_ORDER=reverse, BINDING=long)
+fronts backs:
+	@test "$(words $(filter fronts backs,$(MAKECMDGOALS)))" = 1 || { echo "Run the two passes separately."; exit 1; }
+	@test -f "$$PDF" || { echo "Supply PDF=path/to/document.pdf"; exit 1; }
+	@case "$(BINDING):$(BACK_ORDER)" in long:normal|long:reverse|short:normal|short:reverse) ;; *) echo "Use BINDING=long|short and BACK_ORDER=normal|reverse"; exit 1;; esac
+	lp -h "$(HOST)" -d "$(QUEUE)" -o sides=one-sided \
+	  $(if $(filter fronts,$@),-o page-set=odd -o outputorder=normal,-o page-set=even -o outputorder=$(BACK_ORDER) $(if $(filter short,$(BINDING)),-o orientation-requested=6)) \
+	  -- "$$PDF"
 
 # ---------- Operate ----------
 status: ## Queue, jobs, services, firewall, temperature, uptime
