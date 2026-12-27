@@ -1,0 +1,59 @@
+name: Raspberry Pi image
+on: [push]
+
+permissions:
+  contents: read
+
+jobs:
+  image:
+    runs-on: ubuntu-24.04-arm
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+
+      - name: Prepare public bootstrap files without an SSH key
+        run: |
+          cp bootstrap/network-config.example bootstrap/network-config
+          sed -e 's/ssh_authorized_keys:$/ssh_authorized_keys: []/' -e '/AAAA_REPLACE/d' \
+            bootstrap/user-data.example > bootstrap/user-data
+          grep -Fq 'ssh_authorized_keys: []' bootstrap/user-data
+
+      - name: Build Raspberry Pi OS image
+        run: |
+          sudo modprobe loop
+          make image
+
+      - name: Verify the boot and root partitions
+        run: |
+          loop=$(sudo losetup --find --show --read-only --partscan build/printsrv.img)
+          mkdir -p /tmp/bootfs /tmp/rootfs
+          trap 'sudo umount /tmp/rootfs /tmp/bootfs || true; sudo losetup -d "$loop"' EXIT
+          sudo udevadm settle
+          sudo mount -o ro "${loop}p1" /tmp/bootfs
+          sudo mount -o ro,noload "${loop}p2" /tmp/rootfs
+          sudo cmp bootstrap/user-data /tmp/bootfs/user-data
+          sudo cmp bootstrap/network-config /tmp/bootfs/network-config
+          sudo grep -q 'ANSIBLE printsrv' /tmp/bootfs/config.txt
+          sudo test -f /tmp/rootfs/opt/printsrv/ansible/site.yml
+          sudo test -L /tmp/rootfs/etc/systemd/system/multi-user.target.wants/printsrv-firstboot.service
+          sudo test -x /tmp/rootfs/usr/sbin/cupsd
+          sudo test -x /tmp/rootfs/usr/bin/foo2zjs
+
+      - name: Compress and checksum the image
+        working-directory: build
+        run: |
+          xz -T2 -3 -c printsrv.img > printsrv.img.xz
+          xz -t printsrv.img.xz
+          sha256sum printsrv.img.xz > printsrv.img.xz.sha256
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: printsrv-${{ github.sha }}
+          path: |
+            build/printsrv.img.xz
+            build/printsrv.img.xz.sha256
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 7
