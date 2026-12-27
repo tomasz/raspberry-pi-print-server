@@ -1,6 +1,4 @@
-# Ansible
 *.retry
 .ansible/
-
-# SD card image builds and download cache (large, personal)
+.idea/
 build/
