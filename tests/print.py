@@ -201,6 +201,11 @@ assert client.getPrinterAttributes(QUEUE)["media-default"] == "iso_a5_148x210mm"
 submit(sample("default-A5", A5), paper=11, density=3)
 close(submit(a4, {"media": "A4"}, density=3)[0], (23.1, 33.1, 16.2, 9.7))
 close(submit(a4, {"media": "A4", "print-scaling": "none"}, density=3)[0], (10, 12, 20, 12))
+# The calibration target must override A5 and fit. The outermost bars are
+# centred 4.5 mm from each edge and their strokes are 0.21 mm wide.
+result = run("make", "calibrate", "HOST=" + HOST, "QUEUE=" + QUEUE)
+job = int(re.search(r"LaserJet-(\d+)", result)[1])
+close(capture(job, density=3)[0], (4.4, 4.4, 201.2, 288.2))
 for bad, message in [({"printer_options": {"Density": "Density9"}}, "Unsupported P1102w default"),
                      ({"printer_margins_mm": dict(left=0, bottom=5, right=5, top=5)}, "4.1 mm"),
                      ({"printer_serial": "WRONG"}, "Expected one USB")]:

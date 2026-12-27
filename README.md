@@ -109,6 +109,14 @@ lp -h printsrv.local -d LaserJet -n 2 -o Density=Density3 -o Quality=draft docum
 
 See the [CUPS printing options](https://openprinting.github.io/cups/doc/options.html) for page ranges, orientation, scaling and copy controls.
 
+### Check margins and scaling on paper
+
+Load plain A4 paper and run `make calibrate` from the repository on your Mac. It sends one single-sided copy of the [calibration PDF](tests/HP-P1102w-A4-calibration.pdf) at actual size to the Pi's AirPrint queue over IPP. No local printer setup or SSH access is needed.
+
+The target reads the host and queue from the Ansible configuration. To override them, use `make calibrate HOST=192.168.1.60 QUEUE=LaserJet` with your Pi's address and queue name.
+
+Lay the sheet flat and measure to the centre of each line. The frame should be 10 mm from each edge and the square should measure 100 × 100 mm. Check for five bars at each edge, starting 4.5 mm from the edge. The command leaves the queue defaults unchanged.
+
 ### Manual double-sided printing
 
 The P1102w has **manual duplex only**. AirPrint correctly offers one-sided output. The two targets below send separate simplex jobs and never send the second pass automatically. Use a portrait PDF with numbered pages and ordinary paper to check your refeed orientation first.

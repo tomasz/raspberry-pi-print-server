@@ -9,7 +9,7 @@ PIOS_URL    ?= https://downloads.raspberrypi.com/raspios_lite_arm64_latest
 # Build container. Pin by digest for a fully reproducible build, e.g. BUILD_IMAGE=debian@sha256:...
 BUILD_IMAGE ?= debian:trixie
 
-.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint check test fronts backs
+.PHONY: help deps ping plan apply upgrade status logs unjam testpage usb-cycle reboot forget image lint check calibrate test fronts backs
 
 help:   ## List targets
 	@awk -F':.*## ' '/^[a-z-]+:.*## / {printf "  make %-10s %s\n", $$1, $$2}' $(MAKEFILE_LIST)
@@ -33,6 +33,10 @@ upgrade: ## Upgrade all packages now (unattended-upgrades does this nightly anyw
 # ---------- Print from a CUPS client, no local queue ----------
 check:  ## Check the live AirPrint queue without printing
 	ipptool -T 10 -t "ipp://$(HOST)/printers/$(QUEUE)" tests/airprint.test
+
+calibrate: tests/HP-P1102w-A4-calibration.pdf  ## Print one A4 margin and scale check through AirPrint at actual size
+	lp -h "$(HOST)" -d "$(QUEUE)" -n 1 -t "P1102w A4 calibration" \
+	  -o media=A4 -o sides=one-sided -o print-scaling=none -- "$<"
 
 # Require separate invocations so that no backs are sent before the paper is reloaded.
 fronts: ## Print odd pages for manual duplex (PDF=file.pdf)
